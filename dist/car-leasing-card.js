@@ -778,20 +778,6 @@ class CarLeasingCard extends HTMLElement {
 				<span class="stat-value">${this._fmtNum(data.currentMileage, lang, numberFormat)} km</span>
 			  </div>`);
 		}
-		if (this._show("driven")) {
-			statRows.push(`
-			  <div class="stat">
-				<span class="stat-label">${this._t(lang, "driven")}</span>
-				<span class="stat-value">${this._fmtNum(data.drivenKm, lang, numberFormat)} km</span>
-			  </div>`);
-		}
-		if (this._show("expected_today")) {
-			statRows.push(`
-			  <div class="stat">
-				<span class="stat-label">${this._t(lang, "expected_today")}</span>
-				<span class="stat-value">${this._fmtNum(data.expectedKmToDate, lang, numberFormat)} km</span>
-			  </div>`);
-		}
 		if (this._show("daily_mileage")) {
 			const midnight = new Date();
 			midnight.setHours(0, 0, 0, 0);
@@ -809,6 +795,20 @@ class CarLeasingCard extends HTMLElement {
 			  <div class="stat">
 				<span class="stat-label">${this._t(lang, "daily_mileage")}</span>
 				<span class="stat-value ${excess > 0 ? "negative" : ""}">${dailyText}</span>
+			  </div>`);
+		}
+		if (this._show("expected_today")) {
+			statRows.push(`
+			  <div class="stat">
+				<span class="stat-label">${this._t(lang, "expected_today")}</span>
+				<span class="stat-value">${this._fmtNum(data.expectedKmToDate, lang, numberFormat)} km</span>
+			  </div>`);
+		}
+		if (this._show("driven")) {
+			statRows.push(`
+			  <div class="stat">
+				<span class="stat-label">${this._t(lang, "driven")}</span>
+				<span class="stat-value">${this._fmtNum(data.drivenKm, lang, numberFormat)} km</span>
 			  </div>`);
 		}
 		if (this._show("remaining")) {
@@ -1232,13 +1232,13 @@ class CarLeasingCardEditor extends HTMLElement {
 			  ])}
 			  ${this._switchGroup("Info panel", [
 				this._switchRow("show_current_mileage", "Odometer"),
-				this._switchRow("show_driven", "Driven since contract start"),
-				this._switchRow("show_expected_today", "Expected mileage"),
 				this._switchRow("show_daily_mileage", "Today's mileage"),
+				this._switchRow("show_expected_today", "Expected mileage"),
+				this._switchRow("show_driven", "Driven since contract start"),
 				this._switchRow("show_remaining", "Contract remaining"),
 				this._switchRow("show_days_left", "Days remaining"),
 				this._switchRow("show_contract_ends", "Contract ends"),
-			  ], 2)}
+], 2)}
 			  ${this._switchGroup("Alerts", [
 				this._switchRow(
 				  "show_extra_alert",
