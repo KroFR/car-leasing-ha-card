@@ -10,20 +10,22 @@ A custom Lovelace card for [Home Assistant](https://www.home-assistant.io/) that
 
 | Light Theme | Dark Theme |
 |---|---|
-| <img width="502" height="513" alt="image" src="https://github.com/user-attachments/assets/aae13867-42d5-46e9-9b63-2d3966b8f0a7" /> | <img width="502" height="516" alt="image" src="https://github.com/user-attachments/assets/772809be-ff5f-4a89-bb7e-0b93685b8dbf" /> |
+| <img width="502" height="463" alt="image" src="https://github.com/user-attachments/assets/a89c2fec-c172-41df-b0b2-0baf5ae868e7" /> | <img width="503" height="467" alt="image" src="https://github.com/user-attachments/assets/13a62341-8541-43e9-85ff-ed9a3fe51956" /> |
 
 | Information | Description |
 |------------|-------------|
-| **Current mileage** | The current odometer reading reported by the selected mileage sensor. This value represents the vehicle's actual mileage at the present time. |
-| **Driven since start** | The distance driven during the leasing contract. Useful if the vehicle was already used before the contract began. |
-| **Expected by today** | The mileage you would be expected to have driven today if your annual allowance was consumed evenly throughout the contract. This helps determine whether you are ahead of pace, on track, or below your expected usage. |
-| **Remaining** | The estimated number of kilometers remaining before reaching the total mileage allowance for the entire contract. A negative value indicates that the mileage allowance has been exceeded. |
-| **Days left** | The number of days remaining until the end of the leasing contract. Once the contract end date is reached, the card displays **Contract ended** instead of a number. |
-| **Ends** | The configured contract end date. This helps you quickly see when the leasing agreement expires and when the vehicle is due for return or renewal. |
+| **Odometer** | Total mileage reported by the vehicle's mileage sensor, including distance driven before the contract began. |
+| **Today's mileage** | Distance driven since midnight compared with the daily allowance (`annual_allowance / 365.25`). For example, `25 / 41 km`, or `55 / 41 km (+14)` when the daily allowance is exceeded. Uses Home Assistant Recorder history to obtain the mileage known at midnight. |
+| **Expected mileage** | Distance expected to have been driven since the contract started, assuming the annual allowance is used evenly over time. |
+| **Driven since contract start** | Distance driven since the contract began (`Odometer - start_mileage`, minimum 0). A second-hand vehicle may start with a nonzero odometer and 0 km driven under the contract. |
+| **Contract remaining** | Kilometers left before reaching the total contract allowance. A negative value indicates an overrun. |
+| **Days remaining** | Days until the contract ends, or **Contract ended** once it expires. |
+| **Contract ends** | Configured end date of the leasing contract. |
 
 ## ✨ Features
 
 - Mileage progress bar with yearly markers, comparing actual driven km against the expected pace for the current date.
+- Daily mileage tracking with a contract-based daily allowance, excess-km indication, and automatic reset at local midnight.
 - Automatic status detection: **On track**, **Ahead of pace**, or **Over limit**, each with its own color.
 - Extra-km cost estimation, shown automatically once the allowance is exceeded.
 - 17 vehicle illustrations to choose from, from an electric bike to a motorhome (see [Vehicle types](#vehicle-types)), with a custom color and an option to flip the vehicle to face left.
@@ -76,18 +78,19 @@ Edit any dashboard and select **Add Card**. Search for **Car Leasing Card**, or 
 | `extra_km_cost` | number | no | `0` | Cost charged per km once the total allowance is exceeded |
 | `currency` | string | no | `€` | Currency symbol used for cost display |
 | `ahead_tolerance_pct` | number | no | `0` | Controls how far above the expected mileage pace a contract can go before switching from "On track" to "Ahead of pace". Set as a percentage. |
-| `show_title_icon` | boolean | `true` | Show the car icon next to the card title |
-| `show_title` | boolean | `true` | Show the card title |
-| `show_status_chip` | boolean | `true` | Show the status chip (On track, Ahead of pace, Over limit) |
-| `show_car_image` | boolean | `true` | Show the vehicle illustration |
-| `show_progress_badge` | boolean | `true` | Show the km-gap badge above the progress bar. The pointer arrow always stays visible. |
-| `show_current_mileage` | boolean | `true` | Show the current mileage value |
-| `show_driven` | boolean | `true` | Show the driven-since-start value |
-| `show_expected_today` | boolean | `true` | Show the expected-by-today value |
-| `show_remaining` | boolean | `true` | Show the remaining km value |
-| `show_days_left` | boolean | `true` | Show the days-left value |
-| `show_contract_ends` | boolean | `true` | Show the contract end date value |
-| `show_extra_alert` | boolean | `true` | Show the extra-cost alert when the allowance is exceeded |
+| `show_title_icon` | boolean | no | `true` | Show the car icon next to the card title |
+| `show_title` | boolean | no | `true` | Show the card title |
+| `show_status_chip` | boolean | no | `true` | Show the status chip (On track, Ahead of pace, Over limit) |
+| `show_car_image` | boolean | no | `true` | Show the vehicle illustration |
+| `show_progress_badge` | boolean | no | `true` | Show the km-gap badge above the progress bar. The pointer arrow always stays visible. |
+| `show_current_mileage` | boolean | no | `true` | Show the total odometer reading |
+| `show_daily_mileage` | boolean | no | `true` | Show today's mileage against the daily allowance, including excess km |
+| `show_expected_today` | boolean | no | `true` | Show the expected cumulative mileage since contract start |
+| `show_driven` | boolean | no | `true` | Show distance driven since contract start |
+| `show_remaining` | boolean | no | `true` | Show kilometers remaining under the contract |
+| `show_days_left` | boolean | no | `true` | Show days remaining |
+| `show_contract_ends` | boolean | no | `true` | Show the contract end date |
+| `show_extra_alert` | boolean | no | `true` | Show the extra-cost alert when the allowance is exceeded |
 
 ### Vehicle types
 
