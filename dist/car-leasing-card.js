@@ -21,6 +21,7 @@ class CarLeasingCard extends HTMLElement {
 			driven: "Driven since start",
 			total_allowed: "Total allowed",
 			expected_today: "Expected by today",
+			daily_mileage: "Daily mileage",
 			remaining: "Remaining",
 			days_left: "Days left",
 			contract_ended: "Contract ended",
@@ -40,6 +41,7 @@ class CarLeasingCard extends HTMLElement {
 			driven: "Parcouru depuis le début",
 			total_allowed: "Total autorisé",
 			expected_today: "Attendu à ce jour",
+			daily_mileage: "Kilométrage du jour",
 			remaining: "Restant",
 			days_left: "Jours restants",
 			contract_ended: "Contrat terminé",
@@ -59,6 +61,7 @@ class CarLeasingCard extends HTMLElement {
 			driven: "Gefahren seit Start",
 			total_allowed: "Gesamt erlaubt",
 			expected_today: "Erwartet bis heute",
+			daily_mileage: "Tageskilometer",
 			remaining: "Verbleibend",
 			days_left: "Verbleibende Tage",
 			contract_ended: "Vertrag beendet",
@@ -78,6 +81,7 @@ class CarLeasingCard extends HTMLElement {
 			driven: "Recorrido desde el inicio",
 			total_allowed: "Total permitido",
 			expected_today: "Esperado a día de hoy",
+			daily_mileage: "Kilometraje diario",
 			remaining: "Restante",
 			days_left: "Días restantes",
 			contract_ended: "Contrato finalizado",
@@ -97,6 +101,7 @@ class CarLeasingCard extends HTMLElement {
 			driven: "Percorsi dall'inizio",
 			total_allowed: "Totale consentito",
 			expected_today: "Previsto ad oggi",
+			daily_mileage: "Chilometri giornalieri",
 			remaining: "Rimanente",
 			days_left: "Giorni rimanenti",
 			contract_ended: "Contratto terminato",
@@ -116,6 +121,7 @@ class CarLeasingCard extends HTMLElement {
 			driven: "Percorrido desde o início",
 			total_allowed: "Total permitido",
 			expected_today: "Esperado até hoje",
+			daily_mileage: "Quilometragem diária",
 			remaining: "Restante",
 			days_left: "Dias restantes",
 			contract_ended: "Contrato encerrado",
@@ -135,6 +141,7 @@ class CarLeasingCard extends HTMLElement {
 			driven: "Gereden sinds start",
 			total_allowed: "Totaal toegestaan",
 			expected_today: "Verwacht tot vandaag",
+			daily_mileage: "Dagelijkse kilometers",
 			remaining: "Resterend",
 			days_left: "Dagen resterend",
 			contract_ended: "Contract beëindigd",
@@ -194,6 +201,7 @@ class CarLeasingCard extends HTMLElement {
 		"current_mileage",
 		"driven",
 		"expected_today",
+		"daily_mileage",
 		"remaining",
 		"days_left",
 		"contract_ends",
@@ -269,10 +277,74 @@ class CarLeasingCard extends HTMLElement {
 		};
 	}
 
+	connectedCallback() {
+		this._scheduleDailyRefresh();
+	}
+
+	disconnectedCallback() {
+		clearTimeout(this._dailyTimer);
+		this._dailyTimer = null;
+	}
+
+	_scheduleDailyRefresh() {
+		clearTimeout(this._dailyTimer);
+		if (!this.isConnected) return;
+		const now = new Date();
+		const next = new Date(now);
+		next.setHours(24, 0, 0, 0);
+		this._dailyTimer = setTimeout(() => {
+			this._lastRenderKey = null;
+			this._render();
+			this._scheduleDailyRefresh();
+		}, Math.max(100, next.getTime() - now.getTime() + 100));
+	}
+
+	_loadDailyMileage() {
+		if (!this._show("daily_mileage")) return;
+		const entity = this._config?.mileage_entity;
+		if (!entity || !this._hass?.callApi || !this._hass?.states?.[entity]) return;
+		const midnight = new Date();
+		midnight.setHours(0, 0, 0, 0);
+		const key = `${entity}|${midnight.toISOString()}`;
+		if (this._dailyReference?.key === key || this._dailyRequestKey === key) return;
+		this._dailyReference = null;
+		this._dailyRequestKey = key;
+		const params = new URLSearchParams({
+			filter_entity_id: entity,
+			end_time: new Date().toISOString(),
+			minimal_response: "",
+		});
+		this._hass.callApi("GET", `history/period/${midnight.toISOString()}?${params}`)
+			.then((result) => {
+				if (this._dailyRequestKey !== key) return;
+				const records = result?.[0] || [];
+				// The first History record is the state known at the period boundary.
+				const first = records[0];
+				const value = first && first.state !== "" && first.state != null
+					? Number(first.state) : NaN;
+				this._dailyReference = { key, value: Number.isFinite(value) ? value : null };
+				this._lastRenderKey = null;
+				this._render();
+			})
+			.catch((error) => {
+				if (this._dailyRequestKey === key) {
+					console.warn("[car-leasing-card] Daily mileage history unavailable", error);
+					this._dailyReference = { key, value: null };
+					this._lastRenderKey = null;
+					this._render();
+				}
+			})
+			.finally(() => {
+				if (this._dailyRequestKey === key) this._dailyRequestKey = null;
+			});
+	}
+
 	setConfig(config) {
 		// Keep incomplete configurations renderable while the visual editor is
 		// setting up a new card. _render() uses temporary preview data until the
 		// required mileage sensor and contract dates are provided.
+		this._dailyRequestKey = null;
+		this._dailyReference = null;
 		this._config = {
 			...config
 		};
@@ -572,6 +644,7 @@ class CarLeasingCard extends HTMLElement {
 	_render() {
 		if (!this._config || !this._hass)
 			return;
+		this._loadDailyMileage();
 		const lang = this._lang();
 		const numberFormat = this._hass?.locale?.number_format;
 		const cfg = this._config;
@@ -717,6 +790,25 @@ class CarLeasingCard extends HTMLElement {
 			  <div class="stat">
 				<span class="stat-label">${this._t(lang, "expected_today")}</span>
 				<span class="stat-value">${this._fmtNum(data.expectedKmToDate, lang, numberFormat)} km</span>
+			  </div>`);
+		}
+		if (this._show("daily_mileage")) {
+			const midnight = new Date();
+			midnight.setHours(0, 0, 0, 0);
+			const key = `${cfg.mileage_entity}|${midnight.toISOString()}`;
+			const reference = this._dailyReference?.key === key ? this._dailyReference.value : null;
+			const allowance = Number(cfg.annual_allowance ?? CarLeasingCard.FIELD_DEFAULTS.annual_allowance) / 365.25;
+			const driven = reference !== null && Number.isFinite(reference)
+				? Math.max(0, data.currentMileage - reference) : null;
+			const excess = driven !== null && Number.isFinite(allowance) && allowance >= 0
+				? Math.max(0, Math.round(driven - allowance)) : 0;
+			const dailyText = driven === null || !Number.isFinite(allowance) || allowance < 0
+				? "–"
+				: `${this._fmtNum(driven, lang, numberFormat)} / ${this._fmtNum(allowance, lang, numberFormat)} km${excess > 0 ? ` (+${this._fmtNum(excess, lang, numberFormat)})` : ""}`;
+			statRows.push(`
+			  <div class="stat">
+				<span class="stat-label">${this._t(lang, "daily_mileage")}</span>
+				<span class="stat-value ${excess > 0 ? "negative" : ""}">${dailyText}</span>
 			  </div>`);
 		}
 		if (this._show("remaining")) {
@@ -1141,6 +1233,7 @@ class CarLeasingCardEditor extends HTMLElement {
 				this._switchRow("show_current_mileage", "Current mileage"),
 				this._switchRow("show_driven", "Driven since start"),
 				this._switchRow("show_expected_today", "Expected by today"),
+				this._switchRow("show_daily_mileage", "Daily mileage"),
 				this._switchRow("show_remaining", "Remaining"),
 				this._switchRow("show_days_left", "Days left"),
 				this._switchRow("show_contract_ends", "Contract end date"),
