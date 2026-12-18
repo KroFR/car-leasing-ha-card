@@ -963,7 +963,8 @@ class CarLeasingCard extends HTMLElement {
 		.card-content.dark-mode .stats-panel {
 		  background: var(--secondary-background-color);
 		}
-		.stats-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+		.stats-grid { display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; }
+		@media (max-width: 480px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 		.stat { display:flex; flex-direction:column; gap:2px; }
 		.stat-label { font-size: 0.75em; color: var(--secondary-text-color); }
 		.stat-value { font-size: 1em; font-weight: 600; color: var(--primary-text-color); }
